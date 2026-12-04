@@ -57,8 +57,14 @@ SYMS.forEach(s => {
   tabs.appendChild(b);
 });
 
+function fmtTime(iso) {
+  const t = new Date(iso).getTime(), d = new Date(t + 7 * 36e5).toISOString();
+  const m = Math.floor((Date.now() - t) / 6e4);
+  const ago = m < 1 ? "ឥឡូវនេះ" : m < 60 ? m + " នាទីមុន" : m < 1440 ? Math.floor(m / 60) + " ម៉ោងមុន" : "";
+  return `🕒 ${d.slice(11, 16)} · ${d.slice(8, 10)}/${d.slice(5, 7)}` + (ago ? ` (${ago})` : "");
+}
 function card(s, isNew) {
-  const t = new Date(s.created_at).toLocaleString("km-KH");
+  const t = fmtTime(s.created_at);
   return `<div class="card ${s.side} ${isNew ? "new" : ""}">
     <div class="top"><span>${s.symbol}</span><span class="sd">${s.side === "BUY" ? "🟢 BUY" : "🔴 SELL"}</span></div>
     <div class="g">
@@ -106,6 +112,7 @@ function setChart(s) {
   });
 }
 setChart("XAU/USD");
+setInterval(() => render(), 60000);
 </script>
 </body>
 </html>
