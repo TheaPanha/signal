@@ -25,12 +25,16 @@ h1{font-size:20px;margin:16px 0 4px}
 .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:13px}
 .g span{display:block;color:var(--mut);font-size:11px}
 .t{font-size:11px;color:var(--mut);margin-top:8px}
+.nw{background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:13px;border-left:4px solid var(--acc)}
+.nw.High{border-color:var(--sell)}.nw small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+h2{font-size:15px;margin:16px 0 8px}
 .warn{font-size:11px;color:var(--mut);margin-top:20px}
 </style>
 </head>
 <body>
 <h1>📈 Signal Forex &amp; Gold</h1>
 <div class="st"><i class="dot" id="dot"></i><span id="stx">កំពុងភ្ជាប់...</span></div>
+<div id="news"></div>
 <div class="tabs" id="tabs"></div>
 <div id="list"></div>
 <p class="warn">⚠️ Signal ជាព័ត៌មានប៉ុណ្ណោះ មិនមែនជាដំបូន្មានវិនិយោគទេ។ ការជួញដូរមានហានិភ័យខ្ពស់។</p>
@@ -55,8 +59,9 @@ function card(s, isNew) {
   return `<div class="card ${s.side} ${isNew ? "new" : ""}">
     <div class="top"><span>${s.symbol}</span><span class="sd">${s.side === "BUY" ? "🟢 BUY" : "🔴 SELL"}</span></div>
     <div class="g">
-      <div><span>Entry</span>${s.price}</div><div><span>TP</span>${s.tp}</div><div><span>SL</span>${s.sl}</div>
-      <div><span>RSI</span>${s.rsi}</div><div><span>EMA 9/21</span>${s.ema_fast}/${s.ema_slow}</div><div><span>MACD</span>${s.macd}</div>
+      <div><span>Entry</span>${s.price}</div><div><span>SL</span>${s.sl}</div><div><span>RSI</span>${s.rsi}</div>
+      <div><span>TP1</span>${s.tp}</div><div><span>TP2</span>${s.tp2??'-'}</div><div><span>TP3</span>${s.tp3??'-'}</div><div><span>TP4</span>${s.tp4??'-'}</div>
+      <div><span>EMA 9/21</span>${s.ema_fast}/${s.ema_slow}</div><div><span>MACD</span>${s.macd}</div>
     </div><div class="t">${t}</div></div>`;
 }
 function render(newId) {
@@ -76,6 +81,17 @@ db.channel("sig").on("postgres_changes", { event: "INSERT", schema: "public", ta
   document.getElementById("dot").className = "dot" + (on ? " on" : "");
   document.getElementById("stx").textContent = on ? "Live — ទទួល signal ភ្លាមៗ" : "កំពុងភ្ជាប់...";
 });
+
+const esc = t => String(t ?? "-").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function loadNews() {
+  const off = 7 * 36e5, d0 = Math.floor((Date.now() + off) / 864e5) * 864e5 - off;
+  const { data: n } = await db.from("news").select("*")
+    .gte("event_time", new Date(d0).toISOString()).lt("event_time", new Date(d0 + 864e5).toISOString()).order("event_time");
+  document.getElementById("news").innerHTML = n && n.length
+    ? "<h2>📰 ព័ត៌មានថ្ងៃនេះ</h2>" + n.map(e => `<div class="nw ${esc(e.impact)}"><b>${new Date(new Date(e.event_time).getTime() + off).toISOString().slice(11, 16)}</b> ${esc(e.currency)} ${esc(e.title)}<small>F: ${esc(e.forecast)} · P: ${esc(e.previous)}</small></div>`).join("")
+    : "";
+}
+loadNews(); setInterval(loadNews, 300000);
 </script>
 </body>
 </html>
