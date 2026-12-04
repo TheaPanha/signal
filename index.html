@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Signal Forex &amp; Gold</title>
+<script src="https://s3.tradingview.com/tv.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#0b0f1a;--card:#141a2b;--tx:#e8ecf5;--mut:#8a94ad;--buy:#16c784;--sell:#ea3943;--acc:#f5b301}
@@ -28,14 +29,16 @@ h1{font-size:20px;margin:16px 0 4px}
 .nw{background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:13px;border-left:4px solid var(--acc)}
 .nw.High{border-color:var(--sell)}.nw small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
 h2{font-size:15px;margin:16px 0 8px}
+#chart{height:420px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:var(--card)}
 .warn{font-size:11px;color:var(--mut);margin-top:20px}
 </style>
 </head>
 <body>
 <h1>📈 Signal Forex &amp; Gold</h1>
 <div class="st"><i class="dot" id="dot"></i><span id="stx">កំពុងភ្ជាប់...</span></div>
-<div id="news"></div>
 <div class="tabs" id="tabs"></div>
+<div id="chart"></div>
+<div id="news"></div>
 <div id="list"></div>
 <p class="warn">⚠️ Signal ជាព័ត៌មានប៉ុណ្ណោះ មិនមែនជាដំបូន្មានវិនិយោគទេ។ ការជួញដូរមានហានិភ័យខ្ពស់។</p>
 <script>
@@ -49,7 +52,7 @@ const tabs = document.getElementById("tabs");
 SYMS.forEach(s => {
   const b = document.createElement("button");
   b.textContent = s === "ALL" ? "ទាំងអស់" : s;
-  b.onclick = () => { filter = s; [...tabs.children].forEach(x => x.classList.remove("a")); b.classList.add("a"); render(); };
+  b.onclick = () => { filter = s; if (s !== "ALL") setChart(s); [...tabs.children].forEach(x => x.classList.remove("a")); b.classList.add("a"); render(); };
   if (s === "ALL") b.classList.add("a");
   tabs.appendChild(b);
 });
@@ -92,6 +95,17 @@ async function loadNews() {
     : "";
 }
 loadNews(); setInterval(loadNews, 300000);
+
+const TV = {"XAU/USD":"OANDA:XAUUSD","EUR/USD":"FX:EURUSD","GBP/USD":"FX:GBPUSD","USD/JPY":"FX:USDJPY"};
+function setChart(s) {
+  document.getElementById("chart").innerHTML = "";
+  new TradingView.widget({
+    container_id: "chart", symbol: TV[s], interval: "5", timezone: "Asia/Phnom_Penh",
+    theme: "dark", style: "1", locale: "en", autosize: true, hide_side_toolbar: true, allow_symbol_change: false,
+    studies: ["MAExp@tv-basicstudies", "RSI@tv-basicstudies", "MACD@tv-basicstudies"]
+  });
+}
+setChart("XAU/USD");
 </script>
 </body>
 </html>
