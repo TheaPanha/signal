@@ -38,6 +38,8 @@ h2{font-size:15px;margin:16px 0 8px}
 .tr.hit i{background:var(--buy);border-color:var(--buy);color:#000}.tr small{display:block;color:var(--mut);font-size:11px}
 .tr em{font-style:normal;font-size:11px;color:var(--buy);text-align:right}
 .ft{margin-top:8px;padding:8px;border-radius:8px;background:#1b2238;font-size:12px;text-align:center}
+.stats{background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}.stats small{color:var(--mut)}
+.ai{margin-top:8px;padding:8px;border-radius:8px;background:#1b2238;font-size:12px;line-height:1.5}
 .warn{font-size:11px;color:var(--mut);margin-top:20px}
 </style>
 </head>
@@ -45,6 +47,8 @@ h2{font-size:15px;margin:16px 0 8px}
 <h1>📈 Signal Forex &amp; Gold</h1>
 <div class="st"><i class="dot" id="dot"></i><span id="stx">កំពុងភ្ជាប់...</span></div>
 <div class="tabs" id="tabs"></div>
+<div class="tabs" id="stabs"></div>
+<div id="stats"></div>
 <div id="chart"></div>
 <div id="news"></div>
 <div id="list"></div>
@@ -65,6 +69,13 @@ SYMS.forEach(s => {
   tabs.appendChild(b);
 });
 
+let sf = "all";
+const stabs = document.getElementById("stabs");
+[["all", "ទាំងអស់"], ["active", "🟢 Active"], ["closed", "⚪ Closed"]].forEach(([k, l]) => {
+  const b = document.createElement("button"); b.dataset.k = k; b.dataset.l = l;
+  b.onclick = () => { sf = k; render(); }; stabs.appendChild(b);
+});
+const isAct = x => x.status !== "closed";
 const pipOf = x => x.includes("JPY") ? 0.01 : x.startsWith("XAU") ? 0.1 : 0.0001;
 const hm = iso => { const d = new Date(new Date(iso).getTime() + 7 * 36e5).toISOString(); return d.slice(11, 16) + " · " + d.slice(8, 10) + "/" + d.slice(5, 7); };
 function card(s, isNew) {
@@ -81,19 +92,27 @@ function card(s, isNew) {
     <div class="tr"><i></i><div><b>Stop Loss</b></div><span class="dn">${esc(s.sl)}</span><em></em></div>
     ${s.sl_moved ? `<div class="tr hit"><i>✓</i><div><b>Move SL to entry</b></div><span>${esc(s.price)}</span><em>${act ? "ACTIVE" : ""}</em></div>` : ""}
     ${act ? "" : `<div class="ft">${esc(s.result)} · ${esc(s.close_reason)} · ${s.closed_at ? hm(s.closed_at) : ""}</div>`}
+    ${s.ai_note ? `<div class="ai">🤖 ${esc(s.ai_note)}${s.ai_agree === false ? " ⚠️" : ""}</div>` : ""}
     <div class="t">RSI ${esc(s.rsi)} · EMA ${esc(s.ema_fast)}/${esc(s.ema_slow)} · MACD ${esc(s.macd)}</div></div>`;
 }
 function render(newId) {
-  const l = data.filter(s => filter === "ALL" || s.symbol === filter);
+  const base = data.filter(s => filter === "ALL" || s.symbol === filter);
+  const cnt = { all: base.length, active: base.filter(isAct).length, closed: base.filter(x => !isAct(x)).length };
+  [...stabs.children].forEach(b => { b.textContent = `${b.dataset.l} (${cnt[b.dataset.k]})`; b.className = b.dataset.k === sf ? "a" : ""; });
+  const cl = base.filter(x => !isAct(x) && x.pips != null);
+  const w = cl.filter(x => x.pips > 0).length, lo = cl.filter(x => x.pips < 0).length, tot = cl.reduce((a, x) => a + Number(x.pips), 0);
+  document.getElementById("stats").innerHTML = cl.length
+    ? `<div class="stats">📊 ឈ្នះ ${w} · ចាញ់ ${lo} · Win rate ${(w / cl.length * 100).toFixed(0)}%` + (filter !== "ALL" ? ` · សរុប ${tot > 0 ? "+" : ""}${tot.toFixed(1)} pips` : "") + (cl.length < 30 ? `<br><small>ទិន្នន័យតិចជាង 30 trade មិនទាន់អាចទុកចិត្តបាន</small>` : "") + "</div>" : "";
+  const l = base.filter(x => sf === "all" || (sf === "active" ? isAct(x) : !isAct(x)));
   document.getElementById("list").innerHTML = l.length ? l.map(s => card(s, s.id === newId)).join("") : "<p class='t'>មិនទាន់មាន signal</p>";
 }
 async function load() {
-  const { data: d } = await db.from("signals").select("*").order("created_at", { ascending: false }).limit(50);
+  const { data: d } = await db.from("signals").select("*").order("created_at", { ascending: false }).limit(200);
   data = d || []; render();
 }
 load();
 db.channel("sig").on("postgres_changes", { event: "*", schema: "public", table: "signals" }, p => {
-  if (p.eventType === "INSERT") { data.unshift(p.new); data = data.slice(0, 50); render(p.new.id); if (navigator.vibrate) navigator.vibrate(200); }
+  if (p.eventType === "INSERT") { data.unshift(p.new); data = data.slice(0, 200); render(p.new.id); if (navigator.vibrate) navigator.vibrate(200); }
   else if (p.eventType === "UPDATE") { data = data.map(x => x.id === p.new.id ? p.new : x); render(); }
 }).subscribe(st => {
   const on = st === "SUBSCRIBED";
