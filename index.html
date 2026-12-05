@@ -234,7 +234,7 @@ function card(s, isNew) {
   const tps = [[s.tp, s.tp1_hit_at], [s.tp2, s.tp2_hit_at], [s.tp3, s.tp3_hit_at], [s.tp4, s.tp4_hit_at]];
   const n = tps.filter(t => t[1]).length;
   const rows = tps.map(([p, h], i) => `<div class="tr ${h ? "hit" : ""}"><i>${h ? I.ck : ""}</i><div>TP${i + 1}<small>${h ? hm(h) : "រង់ចាំ"}</small></div><span>${esc(p)}</span><em>${h ? "+" + (Math.abs(p - s.price) / pip).toFixed(1) + " pips" : ""}</em></div>`).join("");
-  const res = act ? "" : `<div class="ft ${pl > 0 ? "win" : pl < 0 ? "loss" : ""}">${esc(s.result)} · ${esc(s.close_reason)}${pl != null ? " · " + (pl > 0 ? "+" : "") + pl + " pips" : ""}${s.closed_at ? " · " + hm(s.closed_at) : ""}</div>`;
+  const res = act ? "" : (s.ai_close_note ? `<div class="ai"><b class="aib">AI</b>${esc(s.ai_close_note)}</div>` : "") + `<div class="ft ${pl > 0 ? "win" : pl < 0 ? "loss" : ""}">${esc(s.result)} · ${esc(s.close_reason)}${pl != null ? " · " + (pl > 0 ? "+" : "") + pl + " pips" : ""}${s.closed_at ? " · " + hm(s.closed_at) : ""}</div>`;
   const det = `${rows}
     <div class="tr"><i></i><div>Stop loss</div><span class="dn">${esc(s.sl)}</span><em></em></div>
     ${s.sl_moved ? `<div class="tr hit"><i>${I.ck}</i><div>SL រំកិលមក Entry</div><span>${esc(s.price)}</span><em style="color:var(--ind)">${act ? "ACTIVE" : ""}</em></div>` : ""}
