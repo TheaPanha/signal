@@ -120,6 +120,19 @@ mask:radial-gradient(circle 9px at 0 var(--cut),#0000 97%,#000) left/51% 100% no
 .nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mut);background:none;border:0;padding:8px 0 7px;cursor:pointer;position:relative}
 .nb.a{color:var(--gold)}
 .nb.a::after{content:"";position:absolute;bottom:0;width:16px;height:2px;border-radius:2px;background:var(--metal)}
+.sess{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid var(--ln2);border-radius:16px;background:linear-gradient(180deg,var(--s2),var(--s1));color:var(--tx);font-size:13.5px;font-weight:700;cursor:pointer;text-align:left}
+.sess .si{color:var(--gold);display:grid}.sess .sx{flex:1;min-width:0}.sess small{display:block;font-size:12px;font-weight:500;color:var(--mut)}.sess .ch{color:var(--mut);display:grid}
+.sdots{display:flex;gap:5px}.sdots i{width:8px;height:8px;border-radius:50%;background:var(--ln)}.sdots i.on{background:var(--buy)}
+.ov{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}.ov.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:720px;margin:0 auto;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--ln);border-bottom:0;border-radius:26px 26px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 22px)}
+.sheet.on{transform:none}
+.grab{display:block;width:44px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 18px;border:0;padding:0;cursor:pointer}
+.sheet h2{font-family:"Playfair Display","Kantumruy Pro",Georgia,serif;font-size:22px;font-weight:700;margin-bottom:6px}
+.sr{display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--ln2);color:var(--mut)}.sr:first-of-type{border-top:0}
+.sr .d{width:11px;height:11px;border-radius:50%;background:var(--ln);flex:none}.sr .n{flex:1;font-size:16px;font-weight:600}.sr .t{font-size:13.5px;font-variant-numeric:tabular-nums}
+.sr .b{min-width:58px;text-align:center;font-size:11px;font-weight:700;padding:5px 0;border-radius:8px}
+.sr.on{color:var(--tx)}.sr.on .d{background:var(--buy)}.sr.on .t{color:var(--mut)}.sr.on .b{color:var(--buy);background:rgba(70,185,142,.14)}
+.sn{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.7}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -134,6 +147,7 @@ mask:radial-gradient(circle 9px at 0 var(--cut),#0000 97%,#000) left/51% 100% no
   </div>
 
   <section class="view active" id="v-signals">
+    <button class="sess" id="sessbtn" type="button" aria-haspopup="dialog"><span class="si" id="sessico"></span><span class="sx"><span>Trading Sessions</span><small id="sesstx">…</small></span><span class="sdots" id="sdots"></span><span class="ch" id="sesschev"></span></button>
     <div class="ledger" id="stats"></div>
     <div class="sg" id="stabs"></div>
     <div id="list"><div class="sk"></div><div class="sk"></div></div>
@@ -155,6 +169,12 @@ mask:radial-gradient(circle 9px at 0 var(--cut),#0000 97%,#000) left/51% 100% no
   </section>
 </div>
 <nav class="dock" id="nav"></nav>
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Trading Sessions" aria-hidden="true">
+  <button class="grab" id="grab" type="button" aria-label="បិទ"></button>
+  <h2>Trading Sessions</h2><div id="sesslist"></div>
+  <p class="sn" id="sessnote"></p>
+</div>
 
 <script>
 ["gesturestart", "gesturechange", "gestureend"].forEach(e => document.addEventListener(e, ev => ev.preventDefault()));
@@ -177,6 +197,8 @@ const I = {
   signals: `<svg ${S}><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>`,
   chart: `<svg ${S}><path d="M6 5v14M12 8v9M18 4v13M3 21h18"/></svg>`,
   crypto: `<svg ${S}><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5h4a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3h4M12 7v2M12 15v2"/></svg>`,
+  clock: `<svg ${S} width="19" height="19"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  chev: `<svg ${S} width="16" height="16"><path d="M9 6l6 6-6 6"/></svg>`,
   news: `<svg ${S}><path d="M5 4h11a2 2 0 012 2v14H7a2 2 0 01-2-2V4zM18 8h2v10a2 2 0 01-2 2M8 8h7M8 12h7M8 16h4"/></svg>`
 };
 const esc = t => String(t ?? "-").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -315,6 +337,37 @@ function setChart() {
     studies: ["MAExp@tv-basicstudies", "RSI@tv-basicstudies", "MACD@tv-basicstudies"]
   });
 }
+
+// ---- Trading Sessions (ម៉ោងបើក London/New York ។ល។ គណនាតាមម៉ោងរដូវក្តៅដោយស្វ័យប្រវត្តិ) ----
+const SESS = [["Sydney", "Australia/Sydney", 8, 17], ["Tokyo", "Asia/Tokyo", 9, 18], ["London", "Europe/London", 8, 17], ["New York", "America/New_York", 8, 17]];
+function sessInfo(now = new Date()) {
+  const parts = tz => Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", weekday: "short", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(now).map(x => [x.type, x.value]));
+  const asUTC = p => Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  const u = asUTC(parts("UTC"));
+  return SESS.map(([name, tz, a, b]) => {
+    const p = parts(tz), off = Math.round((asUTC(p) - u) / 6e4);
+    const kh = m => { m = (((m - off + 420) % 1440) + 1440) % 1440; const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+    return { name, open: !["Sat", "Sun"].includes(p.weekday) && +p.hour >= a && +p.hour < b, range: `${kh(a * 60)} – ${kh(b * 60)}` };
+  });
+}
+function renderSessions() {
+  const L = sessInfo(), on = L.filter(x => x.open).map(x => x.name);
+  document.getElementById("sesstx").textContent = on.length ? on.join(" · ") + " កំពុងបើក" : "គ្មាន session បើក";
+  document.getElementById("sdots").innerHTML = L.map(x => `<i class="${x.open ? "on" : ""}" title="${x.name}"></i>`).join("");
+  document.getElementById("sesslist").innerHTML = L.map(x => `<div class="sr ${x.open ? "on" : ""}"><span class="d"></span><span class="n">${x.name}</span><span class="t">${x.range}</span><span class="b">${x.open ? "OPEN" : ""}</span></div>`).join("");
+  document.getElementById("sessnote").textContent = "ម៉ោងបង្ហាញជាម៉ោងកម្ពុជា (UTC+7) ។ ម៉ោងរដូវក្តៅត្រូវបានកែដោយស្វ័យប្រវត្តិ។" + (on.includes("London") && on.includes("New York") ? " London និង New York កំពុងត្រួតគ្នា ជាពេលដែលតម្លៃច្រើនតែប្រែប្រួលខ្លាំង។" : "");
+}
+function sheet(open) {
+  document.getElementById("ov").classList.toggle("on", open);
+  const sh = document.getElementById("sheet"); sh.classList.toggle("on", open); sh.setAttribute("aria-hidden", open ? "false" : "true");
+  if (open) { renderSessions(); document.getElementById("grab").focus(); } else document.getElementById("sessbtn").focus();
+}
+document.getElementById("sessico").innerHTML = I.clock; document.getElementById("sesschev").innerHTML = I.chev;
+document.getElementById("sessbtn").onclick = () => sheet(true);
+document.getElementById("ov").onclick = () => sheet(false);
+document.getElementById("grab").onclick = () => sheet(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape") sheet(false); });
+renderSessions(); setInterval(renderSessions, 60000);
 
 applyTheme(); drawIvs();
 setInterval(() => render(), 60000);
