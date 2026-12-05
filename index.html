@@ -71,6 +71,11 @@ h1{font-size:17px;font-weight:700;line-height:1.2}.sub{font-size:12px;color:var(
 .aib{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(122,140,255,.2);color:#7c8cff;margin-right:6px}.aib.wr{background:rgba(240,69,90,.15);color:var(--sell)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:11px;color:var(--mut);background:var(--soft);padding:3px 8px;border-radius:6px}
+.coins{display:flex;gap:8px;overflow-x:auto;padding:12px;scrollbar-width:none}.coins::-webkit-scrollbar{display:none}
+.coin{flex:none;min-width:136px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.coin b{display:block;font-size:12px;color:var(--mut);font-weight:600}.coin .pr{font-size:17px;font-weight:700;margin:2px 0}.coin .ch{font-size:12px;font-weight:600}
+.cn{display:block;padding:11px 14px;border-top:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:13px;line-height:1.5}
+.cn small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
 .empty{text-align:center;color:var(--mut);font-size:13px;padding:34px 10px}
 .warn{font-size:11px;color:var(--mut);text-align:center;margin-top:18px;line-height:1.6}
 </style>
@@ -85,6 +90,8 @@ h1{font-size:17px;font-weight:700;line-height:1.2}.sub{font-size:12px;color:var(
   <div class="seg" id="tabs"></div>
   </div>
   <div class="panel"><div class="ph"><span id="ctitle">XAU/USD</span><small id="cint">Live · M5</small></div><div id="chart"></div></div>
+  <div class="panel"><div class="ph"><span>តម្លៃ Crypto</span><small>1 កាក់ = USD</small></div><div class="coins" id="coins"></div></div>
+  <div class="panel" id="cnewsbox" style="display:none"><div class="ph"><span>ព័ត៌មាន Crypto</span><small>CoinDesk · Cointelegraph</small></div><div id="cnews"></div></div>
   <div class="panel" id="newsbox" style="display:none"><div class="ph"><span>ព័ត៌មានថ្ងៃនេះ</span><small>Forex Factory</small></div><div id="news"></div></div>
   <div class="seg" id="stabs"></div>
   <div class="stats" id="stats"></div>
@@ -184,6 +191,22 @@ async function loadNews() {
   document.getElementById("news").innerHTML = (n || []).map(e => `<div class="nw"><i class="imp ${esc(e.impact)}"></i><span class="tm">${new Date(new Date(e.event_time).getTime() + off).toISOString().slice(11, 16)}</span><span class="cu">${esc(e.currency)}</span><div class="tt">${esc(e.title)}<small>F: ${esc(e.forecast)} · P: ${esc(e.previous)}</small></div></div>`).join("");
 }
 loadNews(); setInterval(loadNews, 300000);
+
+const fmtP = p => p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 2 }) : p >= 1 ? p.toFixed(2) : p.toFixed(4);
+const ago = iso => { const m = Math.floor((Date.now() - new Date(iso)) / 6e4); return m < 1 ? "ឥឡូវនេះ" : m < 60 ? m + " នាទីមុន" : m < 1440 ? Math.floor(m / 60) + " ម៉ោងមុន" : Math.floor(m / 1440) + " ថ្ងៃមុន"; };
+async function loadCrypto() {
+  const order = ["BTC", "ETH", "XRP", "SOL", "DOGE", "ADA"];
+  const { data: p } = await db.from("crypto_prices").select("*");
+  const list = p ? order.map(s => p.find(x => x.symbol === s)).filter(Boolean) : [];
+  document.getElementById("coins").innerHTML = list.length
+    ? list.map(c => `<div class="coin"><b>1 ${esc(c.symbol)} =</b><div class="pr">$${fmtP(+c.price)}</div><div class="ch ${c.change_pct >= 0 ? "up" : "dn"}">${c.change_pct > 0 ? "+" : ""}${c.change_pct ?? 0}% · 24h</div></div>`).join("")
+    : `<div class="empty" style="padding:14px">មិនទាន់មានទិន្នន័យ</div>`;
+  const { data: n } = await db.from("crypto_news").select("*").order("published_at", { ascending: false }).limit(8);
+  const ok = (n || []).filter(x => /^https?:\/\//.test(x.url));
+  document.getElementById("cnewsbox").style.display = ok.length ? "" : "none";
+  document.getElementById("cnews").innerHTML = ok.map(x => `<a class="cn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title_km || x.title)}<small>${esc(x.source)} · ${ago(x.published_at)}</small></a>`).join("");
+}
+loadCrypto(); setInterval(loadCrypto, 60000);
 
 function setChart(s) {
   curSym = s; document.getElementById("ctitle").textContent = s === "SCALP" ? "XAU/USD Scalp" : s; document.getElementById("cint").textContent = "Live · " + (s === "SCALP" ? "M1" : "M5");
